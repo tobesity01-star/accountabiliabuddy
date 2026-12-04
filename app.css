@@ -268,7 +268,7 @@ input:focus-visible {
 .page {
   max-width: var(--page);
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 14px) 16px calc(120px + env(safe-area-inset-bottom));
+  padding: calc(env(safe-area-inset-top) + 14px) 16px calc(var(--dock-h, 150px) + 28px);
 }
 
 .topbar {
@@ -606,25 +606,61 @@ input:focus-visible {
   font-weight: 700;
 }
 
-/* ---------- Log bar ---------- */
+/* ---------- Bottom dock: log bar and tabs ---------- */
 
-.logbar {
+.dock {
   position: fixed;
   inset: auto 0 0;
   z-index: 5;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--wall) 88%, transparent);
+  background: color-mix(in srgb, var(--wall) 90%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 
-.logbar-inner {
+.logbar {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   max-width: var(--page);
   margin: 0 auto;
+  padding: 10px 16px 4px;
+}
+
+.tabbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.tabbar a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.tabbar a[aria-current='page'] {
+  color: var(--text);
+}
+
+.tabbar a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text);
 }
 
 .add {
@@ -655,7 +691,7 @@ input:focus-visible {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(var(--dock-h, 96px) + 12px);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -773,6 +809,280 @@ dialog.sheet h2 {
 .install-help p {
   margin: 0 0 8px;
   color: var(--muted);
+}
+
+/* ---------- Tags in lists ---------- */
+
+.set-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pen) 14%, transparent);
+  color: var(--pen);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+/* ---------- Hang tab ---------- */
+
+.hang-records {
+  display: flex;
+  gap: 12px;
+}
+
+.hang-record {
+  flex: 1;
+  min-width: 0;
+}
+
+.hang-record p {
+  margin: 0;
+}
+
+.hang-record-who {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hang-record-time {
+  color: var(--pen);
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hang-start-wrap {
+  display: grid;
+  place-items: center;
+  margin: 26px 0 22px;
+}
+
+.hang-start {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  width: min(62vw, 220px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pen);
+  color: var(--on-pen);
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--pen) 16%, transparent),
+    0 14px 28px -14px rgb(20 30 40 / 0.6);
+  transition: transform 0.08s;
+}
+
+.hang-start:active {
+  transform: scale(0.97);
+}
+
+.hang-start-label {
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.hang-start-note {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.hang-options {
+  margin-bottom: 18px;
+}
+
+.hang-option-label {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.segmented-4 {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--text);
+}
+
+/* The full-screen timer. Huge, high contrast, readable from the bar. */
+.hang-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--pen);
+  color: var(--on-pen);
+  text-align: center;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.hang-overlay:focus {
+  outline: none;
+}
+
+.hang-overlay p {
+  margin: 0;
+}
+
+.hang-phase {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.hang-clock {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 30vw, 12rem);
+  font-weight: 900;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.hang-pb {
+  width: min(100%, 24rem);
+  margin-top: 10px;
+}
+
+.hang-pb-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--on-pen) 25%, transparent);
+}
+
+.hang-pb-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--on-pen);
+}
+
+.hang-pb p {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.hang-overlay .hang-hint {
+  margin-top: 26px;
+  opacity: 0.85;
+}
+
+.hang-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(100%, 24rem);
+  margin-top: 30px;
+}
+
+.hang-btn {
+  background: var(--on-pen);
+  color: var(--pen);
+}
+
+.hang-btn-quiet {
+  background: transparent;
+  color: var(--on-pen);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--on-pen) 60%, transparent);
+}
+
+.hang-cancel {
+  min-height: 48px;
+  margin-top: 30px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--on-pen) 16%, transparent);
+  font-weight: 700;
+}
+
+body.is-hanging {
+  overflow: hidden;
+}
+
+/* ---------- PBs tab ---------- */
+
+.pb-block + .pb-block {
+  margin-top: 44px;
+}
+
+.pb-block > h2 {
+  margin: 0;
+  font-size: 1.9rem;
+}
+
+.pb-blurb {
+  margin: 6px 0 14px;
+  color: var(--muted);
+}
+
+.record-value {
+  margin: 4px 0 6px;
+  color: var(--pen);
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-action {
+  margin-top: 16px;
+}
+
+.pb-subhead {
+  margin: 28px 0 6px;
+  font-size: 1.25rem;
+}
+
+.pb-more {
+  margin-top: 12px;
+}
+
+/* ---------- Sheets: extras ---------- */
+
+.sheet-note {
+  margin: -8px 0 16px;
+}
+
+.time-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.time-fields input {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

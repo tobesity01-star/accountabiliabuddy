@@ -37,6 +37,10 @@ export function formatTime(timestamp) {
   });
 }
 
+export function formatShortDay(iso) {
+  return parseISODate(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export function formatMonth(iso) {
   return parseISODate(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }

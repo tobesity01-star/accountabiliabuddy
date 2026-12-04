@@ -1,9 +1,10 @@
 import { addDays, parseISODate, toISODate } from './dates.js';
 
-// Daily totals keyed "userId|YYYY-MM-DD".
-export function buildTotals(activities) {
+// Daily totals of one activity type, keyed "userId|YYYY-MM-DD".
+export function buildTotals(activities, type) {
   const totals = new Map();
   for (const a of activities) {
+    if (a.type !== type) continue;
     const key = `${a.userId}|${a.localDate}`;
     totals.set(key, (totals.get(key) ?? 0) + a.amount);
   }
@@ -37,9 +38,9 @@ export function longestStreak(hit, firstISO, todayISO) {
   return best;
 }
 
-export function firstDate(activities) {
+export function firstDate(activities, type) {
   let first = null;
-  for (const a of activities) if (!first || a.localDate < first) first = a.localDate;
+  for (const a of activities) if (a.type === type && (!first || a.localDate < first)) first = a.localDate;
   return first;
 }
 
@@ -56,6 +57,47 @@ export function sumBetween(totals, userId, fromISO, toISO) {
   return sum;
 }
 
-export function sumAll(activities, userId) {
-  return activities.reduce((s, a) => (a.userId === userId ? s + a.amount : s), 0);
+export function sumAll(activities, userId, type) {
+  return activities.reduce((s, a) => (a.userId === userId && a.type === type ? s + a.amount : s), 0);
+}
+
+// ---------------------------------------------------------------------------
+// Personal bests. `counts` decides which rows can set the record.
+// ---------------------------------------------------------------------------
+
+// The row holding someone's record, ignoring `excludeId` if given.
+export function personalBest(activities, userId, counts, excludeId = null) {
+  let best = null;
+  for (const a of activities) {
+    if (a.userId !== userId || a.id === excludeId || a.pending || !counts(a)) continue;
+    if (!best || a.amount > best.amount) best = a;
+  }
+  return best;
+}
+
+// Did this row beat everything that came before it? A first ever entry counts.
+export function setsNewRecord(activities, row, counts) {
+  const previous = personalBest(
+    activities.filter((a) => a.createdAt < row.createdAt),
+    row.userId,
+    counts,
+    row.id,
+  );
+  return { isRecord: !previous || row.amount > previous.amount, previous };
+}
+
+// Everyone's qualifying rows, newest first, each marked with whether it was a
+// record at the time it was set.
+export function attemptsWithRecords(activities, counts) {
+  const best = new Map();
+  const marked = activities
+    .filter((a) => counts(a) && !a.pending)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((a) => {
+      const before = best.get(a.userId);
+      const isRecord = before == null || a.amount > before;
+      if (isRecord) best.set(a.userId, a.amount);
+      return { ...a, isRecord, previous: before ?? null };
+    });
+  return marked.reverse();
 }

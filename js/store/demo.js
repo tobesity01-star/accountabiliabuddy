@@ -1,8 +1,8 @@
 // Demo mode: no account, everything lives in this browser, and a made-up buddy
-// logs a set every so often so you can see live updates working.
+// logs a set or a hang every so often so you can see live updates working.
 import { today, addDays } from '../dates.js';
 
-const KEY = 'accountabiliabuddy-demo-v1';
+const KEY = 'accountabiliabuddy-demo-v2';
 const ME = 'demo-me';
 const BUDDY = 'demo-buddy';
 const BUDDY_INTERVAL_MS = 40_000;
@@ -35,14 +35,15 @@ function seed() {
   const rand = rng(42);
   const now = today();
   const activities = [];
-  const log = (userId, localDate, amount, hour, minute) => {
+  const log = (userId, localDate, type, amount, hour, minute, pbAttempt = false) => {
     const [y, m, d] = localDate.split('-').map(Number);
     activities.push({
       id: uid(),
       userId,
-      type: 'pullups',
+      type,
       amount,
       localDate,
+      pbAttempt,
       createdAt: new Date(y, m - 1, d, hour, minute).toISOString(),
     });
   };
@@ -54,15 +55,32 @@ function seed() {
       const total = missed ? Math.floor(rand() * 35) : 50 + Math.floor(rand() * 3) * 5;
       let hour = 7 + Math.floor(rand() * 4);
       for (const amount of splitIntoSets(total, rand)) {
-        log(userId, date, amount, Math.min(hour, 22), Math.floor(rand() * 60));
+        log(userId, date, 'pullups', amount, Math.min(hour, 22), Math.floor(rand() * 60));
         hour += 1 + Math.floor(rand() * 3);
       }
     }
   }
-  // Today: your buddy has made a start, you haven't.
-  log(BUDDY, now, 10, 7, 12);
-  log(BUDDY, now, 10, 7, 31);
 
+  // Max-set attempts, roughly weekly: [days ago, reps].
+  const maxSets = {
+    [ME]: [[35, 14], [28, 15], [21, 15], [14, 17], [7, 16], [2, 18]],
+    [BUDDY]: [[34, 16], [27, 17], [20, 19], [13, 19], [6, 21]],
+  };
+  // Dead hangs: [days ago, seconds].
+  const hangs = {
+    [ME]: [[30, 41.5], [24, 47], [17, 45.2], [10, 55.8], [4, 62.3], [1, 58]],
+    [BUDDY]: [[29, 38], [22, 44.1], [15, 52.7], [8, 49.9], [3, 66.4]],
+  };
+  for (const userId of [ME, BUDDY]) {
+    for (const [back, reps] of maxSets[userId]) log(userId, addDays(now, -back), 'pullups', reps, 19, 5, true);
+    for (const [back, secs] of hangs[userId]) log(userId, addDays(now, -back), 'dead_hang', secs, 19, 20);
+  }
+
+  // Today: your buddy has made a start, you haven't.
+  log(BUDDY, now, 'pullups', 10, 7, 12);
+  log(BUDDY, now, 'pullups', 10, 7, 31);
+
+  activities.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return {
     members: [
       { id: ME, name: 'You', joined: '2026-01-01T00:00:00Z' },
@@ -99,19 +117,21 @@ export function createDemoStore() {
 
   const emit = (event) => listeners.forEach((fn) => fn(event));
 
-  function buddyLogsASet() {
+  function buddyDoesSomething() {
     if (document.hidden) return;
     const date = today();
     const done = data.activities
-      .filter((a) => a.userId === BUDDY && a.localDate === date)
+      .filter((a) => a.userId === BUDDY && a.localDate === date && a.type === 'pullups')
       .reduce((sum, a) => sum + a.amount, 0);
-    if (done >= 60) return;
+    const hang = Math.random() < 0.2;
+    if (!hang && done >= 60) return;
     const row = {
       id: uid(),
       userId: BUDDY,
-      type: 'pullups',
-      amount: [5, 8, 10][Math.floor(Math.random() * 3)],
+      type: hang ? 'dead_hang' : 'pullups',
+      amount: hang ? Math.round((35 + Math.random() * 35) * 10) / 10 : [5, 8, 10][Math.floor(Math.random() * 3)],
       localDate: date,
+      pbAttempt: false,
       createdAt: new Date().toISOString(),
     };
     data.activities.push(row);
@@ -131,7 +151,11 @@ export function createDemoStore() {
     },
 
     async signOut() {
-      localStorage.removeItem(KEY);
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+        // Nothing stored, nothing to clear.
+      }
       data = load();
     },
 
@@ -145,17 +169,18 @@ export function createDemoStore() {
       save(data);
     },
 
-    async listActivities(type) {
-      return structuredClone(data.activities.filter((a) => a.type === type));
+    async listActivities() {
+      return structuredClone(data.activities);
     },
 
-    async addActivity({ type, amount, localDate }) {
+    async addActivity({ type, amount, localDate, pbAttempt = false }) {
       const row = {
         id: uid(),
         userId: ME,
         type,
         amount,
         localDate,
+        pbAttempt,
         createdAt: new Date().toISOString(),
       };
       data.activities.push(row);
@@ -170,7 +195,7 @@ export function createDemoStore() {
 
     subscribe(callback) {
       listeners.add(callback);
-      if (!buddyTimer) buddyTimer = setInterval(buddyLogsASet, BUDDY_INTERVAL_MS);
+      if (!buddyTimer) buddyTimer = setInterval(buddyDoesSomething, BUDDY_INTERVAL_MS);
       return () => {
         listeners.delete(callback);
         if (listeners.size === 0) {

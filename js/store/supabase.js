@@ -1,6 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
 
 const PAGE = 1000;
+const COLUMNS = 'id, user_id, type, amount, local_date, pb_attempt, created_at';
 
 // Supabase caps a single select at 1000 rows, so read in pages.
 async function selectAll(buildQuery) {
@@ -70,24 +71,21 @@ export function createSupabaseStore(url, key) {
       check(await client.from('profiles').update({ display_name: name }).eq('id', userId));
     },
 
-    // Every set, oldest first. Two people logging ~8 sets a day is ~6k rows a
-    // year, which is still a quick read; switch to a daily-totals view if it grows.
-    async listActivities(type) {
+    // Everything ever logged, oldest first. Two people logging ~10 things a day
+    // is ~7k rows a year, which is still a quick read; switch to a daily-totals
+    // view if it grows.
+    async listActivities() {
       return selectAll(() =>
-        client
-          .from('activities')
-          .select('id, user_id, type, amount, local_date, created_at')
-          .eq('type', type)
-          .order('created_at', { ascending: true }),
+        client.from('activities').select(COLUMNS).order('created_at', { ascending: true }),
       ).then((rows) => rows.map(normalise));
     },
 
-    async addActivity({ type, amount, localDate }) {
+    async addActivity({ type, amount, localDate, pbAttempt = false }) {
       const row = check(
         await client
           .from('activities')
-          .insert({ type, amount, local_date: localDate })
-          .select('id, user_id, type, amount, local_date, created_at')
+          .insert({ type, amount, local_date: localDate, pb_attempt: pbAttempt })
+          .select(COLUMNS)
           .single(),
       );
       return normalise(row);
@@ -122,6 +120,8 @@ function normalise(row) {
     type: row.type,
     amount: Number(row.amount),
     localDate: row.local_date,
-    createdAt: row.created_at,
+    pbAttempt: Boolean(row.pb_attempt),
+    // Same format as timestamps made on the phone, so they sort correctly.
+    createdAt: new Date(row.created_at).toISOString(),
   };
 }

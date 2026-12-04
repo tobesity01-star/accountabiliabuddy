@@ -1,12 +1,16 @@
 # Accountabiliabuddy
 
-A phone app for you and a friend to do 50 pull-ups a day and see each other's progress live. Each set is logged with one tap and appears as a tally mark on a shared board. You also get streaks, a calendar of past days and some running totals.
+A phone app for you and a friend to do 50 pull-ups a day and see each other's progress live. It's a web app you add to your home screen, so it works on iPhone and Android without going through an app store.
 
-It's a web app you add to your home screen, so it works on iPhone and Android without going through an app store.
+It has three tabs:
+
+- **Today:** log each set with one tap and it appears as a tally mark on a shared board. Below the board are today's sets, streaks, a calendar of past days and some running totals.
+- **Hang:** a dead hang timer. Tap Start, get on the bar during the countdown, then tap anywhere on the screen once you drop. It beeps at the start and when you pass your PB, and keeps the screen awake while it runs.
+- **PBs:** your records next to your buddy's. Max pull-ups comes from max sets you log as PB attempts, and those reps also count towards today's 50. Dead hang is simply your longest hang.
 
 ## Try it now (demo mode)
 
-With no setup, the app runs in demo mode. Your data stays in your browser, and a made-up buddy called Sam logs a set every 40 seconds or so, so you can see live updates working.
+With no setup, the app runs in demo mode. Your data stays in your browser, and a made-up buddy called Sam logs a set or a hang every 40 seconds or so, so you can see live updates working.
 
 ```powershell
 python -m http.server 5173
@@ -22,6 +26,8 @@ You need two free accounts: **Supabase** stores the data and handles sign-in, an
 
 1. Sign up at [supabase.com](https://supabase.com) and create a new project. Pick the region closest to you. Keep a note of the database password it asks for, though the app never needs it.
 2. In the project, open **SQL Editor**, start a new query, paste in everything from [supabase/schema.sql](supabase/schema.sql), and press **Run**. You should see "Success. No rows returned".
+
+   **Whenever `schema.sql` changes, run it again the same way.** It only adds what's missing and never deletes data.
 3. Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**. That way you can sign straight in without waiting for an email. (If you'd rather keep it on, set **Authentication → URL Configuration → Site URL** to your Netlify address from step 3 so the confirmation link goes to the right place.)
 
 ### 2. Connect the app to it
@@ -75,17 +81,26 @@ To avoid treading on each other:
 - **The team streak** counts days when you both hit 50.
 - **Free Supabase projects pause after a week with no use.** Daily logging keeps it awake. If it does pause, press Restore in the Supabase dashboard.
 - **The goal and the quick-add buttons** are set in [js/activities.js](js/activities.js).
+- **Hang times are as good as your tap.** The timer stops the moment your finger touches the screen, so keep the phone within reach of the bar.
+- **Sound:** on iPhone the beeps follow the silent switch, so flip it off if you want to hear them.
 
 ## What's in here
 
 | Path | What it is |
 | --- | --- |
 | `index.html`, `app.css` | The page and its styles |
-| `js/app.js` | Everything you see and tap |
+| `js/app.js` | Starts the app: sign-in, loading, live updates, tabs, settings |
+| `js/views/today.js` | The Today tab: board, today's sets, calendar, totals |
+| `js/views/hang.js` | The Hang tab and the full-screen timer |
+| `js/views/pbs.js` | The PBs tab |
+| `js/views/amount-sheet.js` | The "how many?" pop-up used for odd sets and max sets |
+| `js/actions.js` | Logging and deleting, with undo |
+| `js/state.js` | The data in memory, and who's who |
+| `js/stats.js` | Daily totals, streaks and personal bests |
+| `js/activities.js` | What you can log, the daily goal, and which records count as PBs |
 | `js/tally.js` | Draws the tally marks |
-| `js/stats.js` | Daily totals and streaks |
+| `js/ui.js`, `js/format.js`, `js/dates.js` | Small helpers |
 | `js/store/` | Saving and loading: `supabase.js` for real use, `demo.js` for demo mode |
-| `js/activities.js` | The activities you can log, with their goals |
 | `supabase/schema.sql` | Database tables and access rules |
 | `sw.js`, `manifest.webmanifest`, `icons/` | What lets it install to your home screen and open with a bad signal |
 | `tools/make-icons.mjs` | Redraws the icons (`node tools/make-icons.mjs`) |
