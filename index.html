@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Accountabiliabuddy</title>
+  <meta name="description" content="Fifty pull-ups a day, logged together.">
+  <meta name="theme-color" content="#E8ECEE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131B23" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Buddy">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <section id="screen-loading" class="loading">
+    <p id="loading-message">Loading…</p>
+    <button id="loading-retry" class="btn btn-quiet" type="button" hidden>Try again</button>
+  </section>
+
+  <section id="screen-auth" class="auth" hidden>
+    <div class="auth-gates" aria-hidden="true">
+      <svg class="tally" id="auth-gate-a" style="--pen: var(--marker-blue)"></svg>
+      <svg class="tally" id="auth-gate-b" style="--pen: var(--marker-red)"></svg>
+    </div>
+    <h1 class="wordmark">Accountabilia&shy;buddy</h1>
+    <p class="lede">Fifty pull-ups a day. You both see every set.</p>
+
+    <div class="segmented" role="group" aria-label="Account">
+      <button type="button" data-auth-mode="signin" aria-pressed="true">Sign in</button>
+      <button type="button" data-auth-mode="signup" aria-pressed="false">Create account</button>
+    </div>
+
+    <form id="auth-form" novalidate>
+      <label id="name-field" hidden>Your name
+        <input type="text" name="name" autocomplete="nickname" maxlength="30">
+      </label>
+      <label>Email
+        <input type="email" name="email" autocomplete="email" required>
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" minlength="6" required>
+      </label>
+      <p id="auth-message" class="form-message" role="alert" hidden></p>
+      <button type="submit" id="auth-submit" class="btn btn-pen">Sign in</button>
+    </form>
+  </section>
+
+  <main id="screen-board" class="page" hidden>
+    <header class="topbar">
+      <h1 id="day-label"></h1>
+      <div class="topbar-actions">
+        <button type="button" id="install-button" class="link-button" hidden>Add to home screen</button>
+        <button type="button" id="open-settings" class="icon-button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+    <p id="demo-note" class="demo-note" hidden>Demo mode: your sets stay on this device and Sam isn't real. Follow README.md to connect with your buddy.</p>
+
+    <section id="board" class="board" aria-label="Today"></section>
+    <p id="board-note" class="board-note"></p>
+
+    <section class="section" aria-labelledby="feed-heading">
+      <h2 id="feed-heading">Today's sets</h2>
+      <ol id="feed-list" class="feed-list"></ol>
+      <p id="feed-empty" class="empty" hidden>Nothing logged yet today. Tap a number below after each set.</p>
+    </section>
+
+    <section class="section" aria-labelledby="history-heading">
+      <h2 id="history-heading">History</h2>
+      <div class="cal-head" aria-hidden="true">
+        <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+      </div>
+      <div id="calendar"></div>
+      <button type="button" id="show-earlier" class="btn btn-quiet">Show earlier weeks</button>
+    </section>
+
+    <section class="section" aria-labelledby="stats-heading">
+      <h2 id="stats-heading">Numbers</h2>
+      <table id="stats" class="stats"></table>
+    </section>
+  </main>
+
+  <nav id="logbar" class="logbar" aria-label="Log a set" hidden>
+    <div class="logbar-inner">
+      <button type="button" class="add" data-add="1" aria-label="Log 1 pull-up">+1</button>
+      <button type="button" class="add" data-add="5" aria-label="Log 5 pull-ups">+5</button>
+      <button type="button" class="add" data-add="10" aria-label="Log 10 pull-ups">+10</button>
+      <button type="button" class="add add-other" id="open-custom">Other</button>
+    </div>
+  </nav>
+
+  <dialog id="custom-dialog" class="sheet" aria-labelledby="custom-heading">
+    <form method="dialog" id="custom-form">
+      <h2 id="custom-heading">How many in that set?</h2>
+      <div class="stepper">
+        <button type="button" data-step="-1" aria-label="One fewer">−</button>
+        <input type="number" id="custom-amount" inputmode="numeric" min="1" max="200" value="12" aria-label="Pull-ups in this set">
+        <button type="button" data-step="1" aria-label="One more">+</button>
+      </div>
+      <div class="sheet-actions">
+        <button value="cancel" formnovalidate class="btn btn-quiet">Cancel</button>
+        <button value="log" id="custom-submit" class="btn btn-pen">Log 12 pull-ups</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-heading">
+    <h2 id="settings-heading">Settings</h2>
+    <form id="name-form">
+      <label>Your name
+        <input type="text" name="name" maxlength="30" autocomplete="nickname" required>
+      </label>
+      <p class="hint">This is the name your buddy sees.</p>
+      <button type="submit" class="btn">Save name</button>
+    </form>
+
+    <section id="install-help" class="install-help">
+      <h3>Add to your home screen</h3>
+      <p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen.</p>
+      <p>On Android, open it in Chrome, tap the ⋮ menu, then Add to home screen.</p>
+    </section>
+
+    <div class="sheet-actions">
+      <button type="button" id="sign-out" class="btn btn-quiet">Sign out</button>
+      <button type="button" id="close-settings" class="btn">Done</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span class="toast-msg"></span>
+    <button type="button" class="toast-action" hidden></button>
+  </div>
+</body>
+</html>

@@ -1,0 +1,183 @@
+// Demo mode: no account, everything lives in this browser, and a made-up buddy
+// logs a set every so often so you can see live updates working.
+import { today, addDays } from '../dates.js';
+
+const KEY = 'accountabiliabuddy-demo-v1';
+const ME = 'demo-me';
+const BUDDY = 'demo-buddy';
+const BUDDY_INTERVAL_MS = 40_000;
+
+function uid() {
+  return crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+}
+
+// Deterministic so the seeded history looks the same on every reset.
+function rng(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+function splitIntoSets(total, rand) {
+  const sets = [];
+  let left = total;
+  while (left > 0) {
+    const size = Math.min(left, [5, 8, 10, 12, 15][Math.floor(rand() * 5)]);
+    sets.push(size);
+    left -= size;
+  }
+  return sets;
+}
+
+function seed() {
+  const rand = rng(42);
+  const now = today();
+  const activities = [];
+  const log = (userId, localDate, amount, hour, minute) => {
+    const [y, m, d] = localDate.split('-').map(Number);
+    activities.push({
+      id: uid(),
+      userId,
+      type: 'pullups',
+      amount,
+      localDate,
+      createdAt: new Date(y, m - 1, d, hour, minute).toISOString(),
+    });
+  };
+
+  for (let back = 40; back >= 1; back--) {
+    const date = addDays(now, -back);
+    for (const [userId, missChance] of [[ME, 0.18], [BUDDY, 0.1]]) {
+      const missed = rand() < missChance;
+      const total = missed ? Math.floor(rand() * 35) : 50 + Math.floor(rand() * 3) * 5;
+      let hour = 7 + Math.floor(rand() * 4);
+      for (const amount of splitIntoSets(total, rand)) {
+        log(userId, date, amount, Math.min(hour, 22), Math.floor(rand() * 60));
+        hour += 1 + Math.floor(rand() * 3);
+      }
+    }
+  }
+  // Today: your buddy has made a start, you haven't.
+  log(BUDDY, now, 10, 7, 12);
+  log(BUDDY, now, 10, 7, 31);
+
+  return {
+    members: [
+      { id: ME, name: 'You', joined: '2026-01-01T00:00:00Z' },
+      { id: BUDDY, name: 'Sam', joined: '2026-01-02T00:00:00Z' },
+    ],
+    activities,
+  };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // Storage blocked or corrupt: fall through to a fresh seed.
+  }
+  const data = seed();
+  save(data);
+  return data;
+}
+
+function save(data) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch {
+    // Private mode etc. The demo still works, it just won't survive a reload.
+  }
+}
+
+export function createDemoStore() {
+  let data = load();
+  const listeners = new Set();
+  let buddyTimer = null;
+
+  const emit = (event) => listeners.forEach((fn) => fn(event));
+
+  function buddyLogsASet() {
+    if (document.hidden) return;
+    const date = today();
+    const done = data.activities
+      .filter((a) => a.userId === BUDDY && a.localDate === date)
+      .reduce((sum, a) => sum + a.amount, 0);
+    if (done >= 60) return;
+    const row = {
+      id: uid(),
+      userId: BUDDY,
+      type: 'pullups',
+      amount: [5, 8, 10][Math.floor(Math.random() * 3)],
+      localDate: date,
+      createdAt: new Date().toISOString(),
+    };
+    data.activities.push(row);
+    save(data);
+    emit({ kind: 'insert', row });
+  }
+
+  return {
+    mode: 'demo',
+
+    async getUser() {
+      return { id: ME, email: 'demo' };
+    },
+
+    onAuthChange() {
+      return () => {};
+    },
+
+    async signOut() {
+      localStorage.removeItem(KEY);
+      data = load();
+    },
+
+    async listMembers() {
+      return structuredClone(data.members);
+    },
+
+    async renameMe(userId, name) {
+      const me = data.members.find((m) => m.id === userId);
+      if (me) me.name = name;
+      save(data);
+    },
+
+    async listActivities(type) {
+      return structuredClone(data.activities.filter((a) => a.type === type));
+    },
+
+    async addActivity({ type, amount, localDate }) {
+      const row = {
+        id: uid(),
+        userId: ME,
+        type,
+        amount,
+        localDate,
+        createdAt: new Date().toISOString(),
+      };
+      data.activities.push(row);
+      save(data);
+      return structuredClone(row);
+    },
+
+    async deleteActivity(id) {
+      data.activities = data.activities.filter((a) => a.id !== id);
+      save(data);
+    },
+
+    subscribe(callback) {
+      listeners.add(callback);
+      if (!buddyTimer) buddyTimer = setInterval(buddyLogsASet, BUDDY_INTERVAL_MS);
+      return () => {
+        listeners.delete(callback);
+        if (listeners.size === 0) {
+          clearInterval(buddyTimer);
+          buddyTimer = null;
+        }
+      };
+    },
+  };
+}

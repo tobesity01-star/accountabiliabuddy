@@ -1,0 +1,79 @@
+# Accountabiliabuddy
+
+A phone app for you and a friend to do 50 pull-ups a day and see each other's progress live. Each set is logged with one tap and appears as a tally mark on a shared board. You also get streaks, a calendar of past days and some running totals.
+
+It's a web app you add to your home screen, so it works on iPhone and Android without going through an app store.
+
+## Try it now (demo mode)
+
+With no setup, the app runs in demo mode. Your data stays in your browser, and a made-up buddy called Sam logs a set every 40 seconds or so, so you can see live updates working.
+
+```powershell
+python -m http.server 5173
+```
+
+Then open http://localhost:5173.
+
+## Set it up for real (about 15 minutes)
+
+You need two free accounts: **Supabase** stores the data and handles sign-in, and **Netlify** hosts the app.
+
+### 1. Create the database
+
+1. Sign up at [supabase.com](https://supabase.com) and create a new project. Pick the region closest to you. Keep a note of the database password it asks for, though the app never needs it.
+2. In the project, open **SQL Editor**, start a new query, paste in everything from [supabase/schema.sql](supabase/schema.sql), and press **Run**. You should see "Success. No rows returned".
+3. Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**. That way you can sign straight in without waiting for an email. (If you'd rather keep it on, set **Authentication → URL Configuration → Site URL** to your Netlify address from step 3 so the confirmation link goes to the right place.)
+
+### 2. Connect the app to it
+
+1. In Supabase, open **Project Settings → API Keys** (or **Data API**) and copy the **Project URL** and the **anon** / **publishable** key.
+2. Paste them into [js/config.js](js/config.js):
+
+   ```js
+   export const SUPABASE_URL = 'https://abcd1234.supabase.co';
+   export const SUPABASE_ANON_KEY = 'eyJhbGciOi...';
+   ```
+
+   That key is meant to be public, so it's fine for it to be in the app. Never paste the **service_role** / **secret** key here.
+
+### 3. Put it online
+
+1. Sign up at [netlify.com](https://www.netlify.com), then go to [app.netlify.com/drop](https://app.netlify.com/drop).
+2. Drag this whole folder onto the page. A minute later you'll have an address like `https://something-random.netlify.app`. You can rename it under **Site configuration → Change site name**.
+3. To publish changes later, open the site in Netlify, go to **Deploys** and drag the folder on again.
+
+### 4. Get you both on it
+
+1. Each of you opens the address on your phone. Use **Safari** on iPhone.
+2. Tap **Create account**, enter your name, email and a password.
+3. Add it to your home screen. On iPhone: Share → Add to Home Screen. On Android: ⋮ menu → Add to home screen. It then opens full screen like a normal app.
+4. Once you've both joined, go back to Supabase and turn off **Authentication → Sign In / Providers → Allow new users to sign up**. This stops strangers from joining. Anyone signed in can see everyone's sets, so this is what keeps the board to just the two of you.
+
+## Good to know
+
+- **A day runs midnight to midnight on your own phone.** Sets count towards the day you logged them.
+- **A streak stays alive until the day is over.** If you haven't finished today yet, it counts back from yesterday.
+- **The team streak** counts days when you both hit 50.
+- **Free Supabase projects pause after a week with no use.** Daily logging keeps it awake. If it does pause, press Restore in the Supabase dashboard.
+- **The goal and the quick-add buttons** are set in [js/activities.js](js/activities.js).
+
+## What's in here
+
+| Path | What it is |
+| --- | --- |
+| `index.html`, `app.css` | The page and its styles |
+| `js/app.js` | Everything you see and tap |
+| `js/tally.js` | Draws the tally marks |
+| `js/stats.js` | Daily totals and streaks |
+| `js/store/` | Saving and loading: `supabase.js` for real use, `demo.js` for demo mode |
+| `js/activities.js` | The activities you can log, with their goals |
+| `supabase/schema.sql` | Database tables and access rules |
+| `sw.js`, `manifest.webmanifest`, `icons/` | What lets it install to your home screen and open with a bad signal |
+| `tools/make-icons.mjs` | Redraws the icons (`node tools/make-icons.mjs`) |
+
+## Ideas for later
+
+- **Push notifications** when your buddy logs a set, plus an evening reminder if you're short. This needs a small Supabase Edge Function to send them. On iPhone, notifications only work after the app is added to the home screen.
+- **Running and gym sessions.** Add them to `js/activities.js`; the database already accepts any activity type.
+- **Import runs from Strava** automatically.
+- **Fix a forgotten set** by logging it against yesterday.

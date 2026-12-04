@@ -1,0 +1,16 @@
+# Personal Claude Code settings (shared ones like .claude/launch.json are kept)
+.claude/settings.local.json
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Dependencies, if any get added later
+node_modules/
+
+# Local secrets, never commit these
+.env
+.env.*
