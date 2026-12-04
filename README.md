@@ -38,9 +38,12 @@ You need two free accounts: **Supabase** stores the data and handles sign-in, an
 
 ### 3. Put it online
 
-1. Sign up at [netlify.com](https://www.netlify.com), then go to [app.netlify.com/drop](https://app.netlify.com/drop).
-2. Drag this whole folder onto the page. A minute later you'll have an address like `https://something-random.netlify.app`. You can rename it under **Site configuration → Change site name**.
-3. To publish changes later, open the site in Netlify, go to **Deploys** and drag the folder on again.
+1. Commit and push the `js/config.js` change from step 2.
+2. Sign up at [netlify.com](https://www.netlify.com) using **Sign up with GitHub**.
+3. Choose **Add new site → Import an existing project → GitHub**, and pick the `accountabiliabuddy` repository.
+4. Leave the build command empty, set the publish directory to `.`, then press **Deploy**. A minute later you'll have an address like `https://something-random.netlify.app`. You can rename it under **Site configuration → Change site name**.
+
+After that, every push to `main` updates the live app by itself.
 
 ### 4. Get you both on it
 
@@ -48,6 +51,22 @@ You need two free accounts: **Supabase** stores the data and handles sign-in, an
 2. Tap **Create account**, enter your name, email and a password.
 3. Add it to your home screen. On iPhone: Share → Add to Home Screen. On Android: ⋮ menu → Add to home screen. It then opens full screen like a normal app.
 4. Once you've both joined, go back to Supabase and turn off **Authentication → Sign In / Providers → Allow new users to sign up**. This stops strangers from joining. Anyone signed in can see everyone's sets, so this is what keeps the board to just the two of you.
+
+## Working on it together
+
+The code lives at https://github.com/tobesity01-star/accountabiliabuddy, which is private. To get a copy on your computer:
+
+```powershell
+git clone https://github.com/tobesity01-star/accountabiliabuddy.git
+```
+
+Then run it locally as shown in [Try it now](#try-it-now-demo-mode). Your local copy uses the real database once `js/config.js` has the Supabase details, so sets you log while testing are real sets.
+
+To avoid treading on each other:
+
+1. Make each change on its own branch: `git switch -c better-calendar`.
+2. Push it and open a pull request on GitHub so the other person can take a look.
+3. Merge it into `main`. That puts it live.
 
 ## Good to know
 
