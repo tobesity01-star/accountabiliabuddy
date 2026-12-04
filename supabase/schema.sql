@@ -48,6 +48,9 @@ begin
 end;
 $$;
 
+-- It only runs as the sign-up trigger below; nobody should call it through the API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users

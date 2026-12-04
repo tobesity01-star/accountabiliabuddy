@@ -154,6 +154,10 @@ async function startBoard(user) {
 
   unsubscribe = state.store.subscribe(onRemoteChange);
   $('#demo-note').hidden = state.store.mode !== 'demo';
+  if (state.store.forced) {
+    $('#demo-note').textContent =
+      "Test mode: you opened the app with ?demo, so nothing here touches the real database. Sam isn't real.";
+  }
   $('#sign-out').textContent = state.store.mode === 'demo' ? 'Reset demo' : 'Sign out';
   show('screen-board');
   switchTab(tabFromHash());

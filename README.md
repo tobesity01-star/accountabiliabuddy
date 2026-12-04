@@ -66,7 +66,9 @@ The code lives at https://github.com/tobesity01-star/accountabiliabuddy, which i
 git clone https://github.com/tobesity01-star/accountabiliabuddy.git
 ```
 
-Then run it locally as shown in [Try it now](#try-it-now-demo-mode). Your local copy uses the real database once `js/config.js` has the Supabase details, so sets you log while testing are real sets.
+Then run it locally as shown in [Try it now](#try-it-now-demo-mode). Once `js/config.js` has the Supabase details, your local copy uses the real database, so sets you log there are real sets.
+
+**To test without touching real data, add `?demo` to the address:** http://localhost:5173/?demo. You get demo mode with the made-up buddy, whatever's in `js/config.js`, and a note at the top tells you you're in test mode.
 
 To avoid treading on each other:
 
