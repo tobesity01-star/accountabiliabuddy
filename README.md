@@ -2,6 +2,8 @@
 
 A phone app for you and a friend to do 50 pull-ups a day and see each other's progress live. It's a web app you add to your home screen, so it works on iPhone and Android without going through an app store.
 
+**Live at https://tobesity01-star.github.io/accountabiliabuddy/**
+
 It has three tabs:
 
 - **Today:** log each set with one tap and it appears as a tally mark on a shared board. Below the board are today's sets, streaks, a calendar of past days and some running totals.
@@ -20,7 +22,7 @@ Then open http://localhost:5173.
 
 ## Set it up for real (about 15 minutes)
 
-You need two free accounts: **Supabase** stores the data and handles sign-in, and **Netlify** hosts the app.
+You need a free **Supabase** account, which stores the data and handles sign-in. **GitHub Pages** hosts the app for free from this repository.
 
 ### 1. Create the database
 
@@ -28,7 +30,7 @@ You need two free accounts: **Supabase** stores the data and handles sign-in, an
 2. In the project, open **SQL Editor**, start a new query, paste in everything from [supabase/schema.sql](supabase/schema.sql), and press **Run**. You should see "Success. No rows returned".
 
    **Whenever `schema.sql` changes, run it again the same way.** It only adds what's missing and never deletes data.
-3. Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**. That way you can sign straight in without waiting for an email. (If you'd rather keep it on, set **Authentication → URL Configuration → Site URL** to your Netlify address from step 3 so the confirmation link goes to the right place.)
+3. Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**. That way you can sign straight in without waiting for an email. (If you'd rather keep it on, set **Authentication → URL Configuration → Site URL** to the app's address from step 3 so the confirmation link goes to the right place.)
 
 ### 2. Connect the app to it
 
@@ -45,11 +47,13 @@ You need two free accounts: **Supabase** stores the data and handles sign-in, an
 ### 3. Put it online
 
 1. Commit and push the `js/config.js` change from step 2.
-2. Sign up at [netlify.com](https://www.netlify.com) using **Sign up with GitHub**.
-3. Choose **Add new site → Import an existing project → GitHub**, and pick the `accountabiliabuddy` repository.
-4. Leave the build command empty, set the publish directory to `.`, then press **Deploy**. A minute later you'll have an address like `https://something-random.netlify.app`. You can rename it under **Site configuration → Change site name**.
+2. On a free GitHub account, Pages only works for public repositories, so make it public: on GitHub, open the repository's **Settings → General**, scroll to **Danger Zone**, and choose **Change visibility → Make public**. Anyone using the app can read its code in their browser anyway. Your sets stay private, because they're in Supabase behind the app's sign-in, and only collaborators can change the code.
+3. Still in **Settings**, open **Pages**. Under **Build and deployment**, set **Source** to **Deploy from a branch**, then choose the `main` branch and the `/ (root)` folder, and press **Save**.
+4. A minute or two later, the app is live at `https://<your-github-name>.github.io/accountabiliabuddy/`.
 
-After that, every push to `main` updates the live app by itself.
+After that, every push to `main` updates the live app by itself, whichever of you pushed it.
+
+We tried Netlify and Vercel first. Netlify's free plan puts a "Powered by Netlify" badge over the tab bar. Vercel's free plan won't publish changes from anyone but the account owner when the repository is private.
 
 ### 4. Get you both on it
 
@@ -60,7 +64,7 @@ After that, every push to `main` updates the live app by itself.
 
 ## Working on it together
 
-The code lives at https://github.com/tobesity01-star/accountabiliabuddy, which is private. To get a copy on your computer:
+The code lives at https://github.com/tobesity01-star/accountabiliabuddy. It's public, so anyone can read it, but only collaborators can change it. To get a copy on your computer:
 
 ```powershell
 git clone https://github.com/tobesity01-star/accountabiliabuddy.git
@@ -74,7 +78,7 @@ To avoid treading on each other:
 
 1. Make each change on its own branch: `git switch -c better-calendar`.
 2. Push it and open a pull request on GitHub so the other person can take a look.
-3. Merge it into `main`. That puts it live.
+3. Merge it into `main`. That puts it live a minute or two later. You can watch it go out under the repository's **Actions** tab.
 
 ## Good to know
 
@@ -105,6 +109,7 @@ To avoid treading on each other:
 | `js/store/` | Saving and loading: `supabase.js` for real use, `demo.js` for demo mode |
 | `supabase/schema.sql` | Database tables and access rules |
 | `sw.js`, `manifest.webmanifest`, `icons/` | What lets it install to your home screen and open with a bad signal |
+| `.nojekyll` | Tells GitHub Pages to publish the files exactly as they are |
 | `tools/make-icons.mjs` | Redraws the icons (`node tools/make-icons.mjs`) |
 
 ## Ideas for later
