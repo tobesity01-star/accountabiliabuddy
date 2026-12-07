@@ -7,6 +7,7 @@ import { $, toast, errorText, buzz } from './ui.js';
 import { formatHang, plural } from './format.js';
 import { today, formatLongDay } from './dates.js';
 import { setsNewRecord } from './stats.js';
+import { WEEKLY_PB, attemptDue } from './pb-week.js';
 import { renderTally } from './tally.js';
 import { createDailyView } from './views/daily.js';
 import { initHang, renderHang } from './views/hang.js';
@@ -41,7 +42,21 @@ function renderCurrentTab() {
   const tab = TABS[state.tab];
   $('#page-title').textContent = tab.title();
   $('#logbar').style.setProperty('--pen', penOf(state.user.id));
+  markDueTabs();
   tab.render();
+}
+
+// A dot on the Pull-ups or Chin-ups tab while your PB attempt for this week
+// is due there, so Tuesday's chin-ups don't get missed from the Pull-ups tab.
+function markDueTabs() {
+  for (const type of WEEKLY_PB) {
+    const link = $(`.tabbar [data-tab="${type}"]`);
+    const due = attemptDue(state.activities, state.user.id, type, state.day);
+    link.classList.toggle('has-due', due);
+    link.style.setProperty('--pen', penOf(state.user.id));
+    if (due) link.setAttribute('aria-label', `${ACTIVITIES[type].label}, PB attempt due`);
+    else link.removeAttribute('aria-label');
+  }
 }
 
 function tabFromHash() {

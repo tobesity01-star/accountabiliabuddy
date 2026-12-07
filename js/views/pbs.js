@@ -23,22 +23,24 @@ const expanded = new Set();
 export function initPbs({ goToHang }) {
   // <button data-log-max="chinups"> logs a max set of chin-ups, and so on.
   for (const button of document.querySelectorAll('[data-log-max]')) {
-    const type = button.dataset.logMax;
-    const { one, many, dailyGoal } = ACTIVITIES[type];
-    button.addEventListener('click', () => {
-      const best = personalBest(state.activities, state.user.id, maxRecordFor(type).counts);
-      const counts = `This set counts towards today's ${dailyGoal} ${many} too.`;
-      openAmountSheet({
-        title: `How many ${many} in one set?`,
-        noun: one,
-        note: best ? `Your PB is ${best.amount}. ${counts}` : counts,
-        start: best ? best.amount + 1 : 10,
-        pen: penOf(state.user.id),
-        onLog: (amount) => logMaxSet(type, amount),
-      });
-    });
+    button.addEventListener('click', () => openMaxSetSheet(button.dataset.logMax));
   }
   $('#time-hang').addEventListener('click', goToHang);
+}
+
+// Asks how many reps were in an all-out set, then logs it as a PB attempt.
+export function openMaxSetSheet(type) {
+  const { one, many, dailyGoal } = ACTIVITIES[type];
+  const best = personalBest(state.activities, state.user.id, maxRecordFor(type).counts);
+  const counts = `This set counts towards today's ${dailyGoal} ${many} too.`;
+  openAmountSheet({
+    title: `How many ${many} in one set?`,
+    noun: one,
+    note: best ? `Your PB is ${best.amount}. ${counts}` : counts,
+    start: best ? best.amount + 1 : 10,
+    pen: penOf(state.user.id),
+    onLog: (amount) => logMaxSet(type, amount),
+  });
 }
 
 async function logMaxSet(type, amount) {

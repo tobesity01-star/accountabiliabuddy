@@ -1,14 +1,26 @@
-// A daily tab (Pull-ups, Chin-ups): the tally board, today's sets, the history
-// calendar and totals for one activity with a daily goal. app.js makes one per
-// entry in DAILY, each drawing into its own <div id="view-TYPE">.
+// A daily tab (Pull-ups, Chin-ups): this week's PB attempt when it's due, the
+// tally board, today's sets, the history calendar and totals for one activity
+// with a daily goal. app.js makes one per entry in DAILY, each drawing into its
+// own <div id="view-TYPE">.
 import { state, penOf, nameOf, me, lanes, dailyTotal } from '../state.js';
-import { ACTIVITIES } from '../activities.js';
+import { ACTIVITIES, WEEKDAYS, maxRecordFor } from '../activities.js';
 import { $, h, SVG_NS, entryRow } from '../ui.js';
 import { plural } from '../format.js';
-import { addDays, formatLongDay, formatTime, formatMonth, parseISODate } from '../dates.js';
-import { currentStreak, longestStreak, firstDate, startOfWeek, sumBetween, sumAll } from '../stats.js';
+import { addDays, formatLongDay, formatShortDay, formatTime, formatMonth, parseISODate } from '../dates.js';
+import {
+  currentStreak,
+  longestStreak,
+  firstDate,
+  startOfWeek,
+  sumBetween,
+  sumAll,
+  personalBest,
+  setsNewRecord,
+} from '../stats.js';
+import { pbDueDate, weeklyAttempt } from '../pb-week.js';
 import { renderTally } from '../tally.js';
 import { deleteEntry } from '../actions.js';
+import { openMaxSetSheet } from './pbs.js';
 
 const WEEKS_STEP = 6;
 
@@ -21,7 +33,7 @@ function section(id, title, ...children) {
 }
 
 export function createDailyView(type) {
-  const { one, many, dailyGoal: GOAL } = ACTIVITIES[type];
+  const { one, many, dailyGoal: GOAL, pbDay } = ACTIVITIES[type];
   const root = $(`#view-${type}`);
 
   const drawn = new Map(); // userId -> count last drawn, so only new marks animate
@@ -31,6 +43,7 @@ export function createDailyView(type) {
   const hitFor = (userId) => (day) => total(userId, day) >= GOAL;
 
   // ---- The page skeleton, filled in by render() ----
+  const pbCard = h('section', { class: 'pb-day', 'aria-labelledby': `${type}-pb-day-heading`, hidden: true });
   const board = h('section', { class: 'board', 'aria-label': `Today's ${many}` });
   const note = h('p', { class: 'board-note' });
   const feedList = h('ol', { class: 'feed-list' });
@@ -51,6 +64,7 @@ export function createDailyView(type) {
   );
 
   root.replaceChildren(
+    pbCard,
     board,
     note,
     section(`${type}-feed-heading`, `Today's ${many}`, feedList, feedEmpty),
@@ -65,6 +79,69 @@ export function createDailyView(type) {
   );
 
   // ---- Drawing ----
+
+  // This week's max set. It shows from its day (Monday for pull-ups) and stays
+  // until everyone has had a go, then for the rest of the day the last one did.
+  function renderPbDay() {
+    if (!pbDay) return;
+    const people = lanes();
+    const due = pbDueDate(type, state.day);
+    const attempts = people.map((m) => [m, weeklyAttempt(state.activities, m.id, type, state.day)]);
+    const show =
+      state.day >= due && (state.day === due || attempts.some(([, a]) => !a || a.localDate === state.day));
+    pbCard.hidden = !show;
+    if (!show) return;
+
+    const dayName = WEEKDAYS[pbDay - 1];
+    const record = maxRecordFor(type);
+    const mine = attempts.find(([m]) => m.id === state.user.id)?.[1];
+    const waiting = attempts.filter(([m, a]) => !a && m.id !== state.user.id).map(([m]) => m);
+
+    let text;
+    if (!mine) {
+      const best = personalBest(state.activities, state.user.id, record.counts);
+      const when = state.day === due ? `One all-out set of ${many}.` : `Still to do from ${dayName}.`;
+      text = `${when} ${best ? `Your PB is ${best.amount}.` : 'Your first one sets your PB.'}`;
+    } else if (waiting.length > 0) {
+      text = `Yours is in. Waiting on ${waiting.map((m) => m.name).join(' and ')}.`;
+    } else {
+      const everyone = people.length === 2 ? 'both' : 'all';
+      text = people.length < 2 ? 'Yours is in for this week.' : `You've ${everyone} had a go this week.`;
+    }
+
+    pbCard.style.setProperty('--lanes', people.length);
+    pbCard.replaceChildren(
+      h('h2', { id: `${type}-pb-day-heading` }, `PB ${dayName}`),
+      h('p', { class: 'pb-day-note' }, text),
+      h(
+        'div',
+        { class: 'pb-day-lanes' },
+        attempts.map(([m, a]) => {
+          const isRecord = a && setsNewRecord(state.activities, a, record.counts).isRecord;
+          return h(
+            'article',
+            { class: 'lane', style: `--pen: ${penOf(m.id)}` },
+            h('h3', { class: 'lane-name' }, nameOf(m.id)),
+            a
+              ? h('p', { class: 'pb-day-value' }, String(a.amount), isRecord ? h('span', { class: 'set-tag' }, 'PB') : null)
+              : h('p', { class: 'pb-day-todo' }, 'Not yet'),
+            a ? h('p', { class: 'lane-streak' }, a.localDate === state.day ? 'Today' : formatShortDay(a.localDate)) : null,
+          );
+        }),
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn-pen pb-day-log',
+          style: `--pen: ${penOf(state.user.id)}`,
+          hidden: Boolean(mine),
+          onclick: () => openMaxSetSheet(type),
+        },
+        'Log your max set',
+      ),
+    );
+  }
 
   function renderBoard() {
     const people = lanes();
@@ -258,6 +335,7 @@ export function createDailyView(type) {
 
   return {
     render() {
+      renderPbDay();
       renderBoard();
       renderFeed();
       renderCalendar();

@@ -2,8 +2,9 @@
 // logs a set or a hang every so often so you can see live updates working.
 // Bump KEY whenever seed() changes, so existing demos pick up the new data.
 import { today, addDays } from '../dates.js';
+import { WEEKLY_PB, pbDueDate, attemptDue } from '../pb-week.js';
 
-const KEY = 'accountabiliabuddy-demo-v3';
+const KEY = 'accountabiliabuddy-demo-v4';
 const ME = 'demo-me';
 const BUDDY = 'demo-buddy';
 const BUDDY_INTERVAL_MS = 40_000;
@@ -49,8 +50,8 @@ function seed() {
     });
   };
 
-  // Pull-ups for the last 40 days, chin-ups for the last 12 (newer habit).
-  for (const [type, days, startHour] of [['pullups', 40, 7], ['chinups', 12, 12]]) {
+  // Pull-ups for the last 40 days, chin-ups for the last 16 (newer habit).
+  for (const [type, days, startHour] of [['pullups', 40, 7], ['chinups', 16, 12]]) {
     for (let back = days; back >= 1; back--) {
       const date = addDays(now, -back);
       for (const [userId, missChance] of [[ME, 0.18], [BUDDY, 0.1]]) {
@@ -65,23 +66,32 @@ function seed() {
     }
   }
 
-  // Max-set attempts, roughly weekly: [days ago, reps].
+  // Weekly PB attempts, on Mondays for pull-ups and Tuesdays for chin-ups:
+  // [weeks ago, reps]. This week, Sam has done pull-ups and you haven't.
   const maxSets = {
-    [ME]: [[35, 14], [28, 15], [21, 15], [14, 17], [7, 16], [2, 18]],
-    [BUDDY]: [[34, 16], [27, 17], [20, 19], [13, 19], [6, 21]],
+    pullups: {
+      [ME]: [[5, 14], [4, 15], [3, 15], [2, 17], [1, 16]],
+      [BUDDY]: [[5, 16], [4, 17], [3, 19], [2, 19], [1, 20], [0, 21]],
+    },
+    chinups: {
+      [ME]: [[2, 16], [1, 18]],
+      [BUDDY]: [[2, 15], [1, 17]],
+    },
   };
-  const maxChinSets = {
-    [ME]: [[10, 16], [3, 18]],
-    [BUDDY]: [[9, 15], [4, 17]],
-  };
+  for (const [type, byPerson] of Object.entries(maxSets)) {
+    const due = pbDueDate(type, now);
+    for (const [userId, sets] of Object.entries(byPerson)) {
+      for (const [weeksAgo, reps] of sets) {
+        log(userId, addDays(due, -7 * weeksAgo), type, reps, weeksAgo ? 19 : 6, 5, true);
+      }
+    }
+  }
   // Dead hangs: [days ago, seconds].
   const hangs = {
     [ME]: [[30, 41.5], [24, 47], [17, 45.2], [10, 55.8], [4, 62.3], [1, 58]],
     [BUDDY]: [[29, 38], [22, 44.1], [15, 52.7], [8, 49.9], [3, 66.4]],
   };
   for (const userId of [ME, BUDDY]) {
-    for (const [back, reps] of maxSets[userId]) log(userId, addDays(now, -back), 'pullups', reps, 19, 5, true);
-    for (const [back, reps] of maxChinSets[userId]) log(userId, addDays(now, -back), 'chinups', reps, 19, 10, true);
     for (const [back, secs] of hangs[userId]) log(userId, addDays(now, -back), 'dead_hang', secs, 19, 20);
   }
 
@@ -127,29 +137,43 @@ export function createDemoStore() {
 
   const emit = (event) => listeners.forEach((fn) => fn(event));
 
-  // A hang one time in five, otherwise a set of pull-ups or chin-ups.
-  function buddyDoesSomething() {
-    if (document.hidden) return;
-    const date = today();
-    const roll = Math.random();
-    const type = roll < 0.2 ? 'dead_hang' : roll < 0.55 ? 'chinups' : 'pullups';
-    const hang = type === 'dead_hang';
-    const done = data.activities
-      .filter((a) => a.userId === BUDDY && a.localDate === date && a.type === type)
-      .reduce((sum, a) => sum + a.amount, 0);
-    if (!hang && done >= 60) return;
+  function buddyLogs(type, amount, pbAttempt = false) {
     const row = {
       id: uid(),
       userId: BUDDY,
       type,
-      amount: hang ? Math.round((35 + Math.random() * 35) * 10) / 10 : [5, 8, 10][Math.floor(Math.random() * 3)],
-      localDate: date,
-      pbAttempt: false,
+      amount,
+      localDate: today(),
+      pbAttempt,
       createdAt: new Date().toISOString(),
     };
     data.activities.push(row);
     save(data);
     emit({ kind: 'insert', row });
+  }
+
+  // Sometimes this week's PB attempt if it's due, otherwise a hang one time in
+  // five, or a set of pull-ups or chin-ups.
+  function buddyDoesSomething() {
+    if (document.hidden) return;
+    const date = today();
+    const owed = WEEKLY_PB.find((type) => attemptDue(data.activities, BUDDY, type, date));
+    if (owed && Math.random() < 0.3) {
+      const tries = data.activities.filter((a) => a.userId === BUDDY && a.type === owed && a.pbAttempt);
+      const best = Math.max(12, ...tries.map((a) => a.amount));
+      buddyLogs(owed, best - 2 + Math.floor(Math.random() * 4), true);
+      return;
+    }
+    const roll = Math.random();
+    const type = roll < 0.2 ? 'dead_hang' : roll < 0.55 ? 'chinups' : 'pullups';
+    if (type === 'dead_hang') {
+      buddyLogs(type, Math.round((35 + Math.random() * 35) * 10) / 10);
+      return;
+    }
+    const done = data.activities
+      .filter((a) => a.userId === BUDDY && a.localDate === date && a.type === type)
+      .reduce((sum, a) => sum + a.amount, 0);
+    if (done < 60) buddyLogs(type, [5, 8, 10][Math.floor(Math.random() * 3)]);
   }
 
   return {

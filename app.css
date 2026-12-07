@@ -663,6 +663,22 @@ input:focus-visible {
   background: var(--text);
 }
 
+.tabbar span {
+  position: relative;
+}
+
+/* Your weekly PB attempt is due on this tab. */
+.tabbar a.has-due span::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -11px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pen);
+}
+
 .add {
   min-height: 62px;
   border: 0;
@@ -1025,6 +1041,67 @@ dialog.sheet h2 {
 
 body.is-hanging {
   overflow: hidden;
+}
+
+/* ---------- Weekly PB attempt, top of the Pull-ups and Chin-ups tabs ---------- */
+
+.pb-day {
+  margin-bottom: 18px;
+  padding: 14px 16px 16px;
+  border-radius: 10px;
+  background: var(--board);
+  box-shadow: inset 0 0 0 2px var(--rule);
+}
+
+.pb-day h2 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+
+.pb-day-note {
+  margin: 4px 0 12px;
+  color: var(--muted);
+}
+
+.pb-day-lanes {
+  display: grid;
+  grid-template-columns: repeat(var(--lanes, 2), minmax(0, 1fr));
+}
+
+.pb-day .lane:first-child {
+  padding-left: 0;
+}
+
+.pb-day .lane-name {
+  font-size: 1.15rem;
+}
+
+.pb-day-value,
+.pb-day-todo {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.pb-day-value {
+  color: var(--pen);
+  font-size: 2.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-day-value .set-tag {
+  font-family: var(--font-body);
+  vertical-align: 0.9em;
+}
+
+.pb-day-todo {
+  color: var(--muted);
+  font-size: 1.5rem;
+}
+
+.pb-day-log {
+  margin-top: 14px;
 }
 
 /* ---------- PBs tab ---------- */
