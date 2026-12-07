@@ -4,11 +4,11 @@ A phone app for you and a friend to do 50 pull-ups a day and see each other's pr
 
 **Live at https://tobesity01-star.github.io/accountabiliabuddy/**
 
-It has three tabs:
+It has four tabs:
 
-- **Today:** log each set with one tap and it appears as a tally mark on a shared board. Below the board are today's sets, streaks, a calendar of past days and some running totals.
+- **Pull-ups** and **Chin-ups:** each has its own target of 50 a day. Log each set with one tap and it appears as a tally mark on a shared board. Below the board are today's sets, streaks, a calendar of past days and some running totals. Pull-ups and chin-ups are counted separately, so chin-ups don't count towards your 50 pull-ups.
 - **Hang:** a dead hang timer. Tap Start, get on the bar during the countdown, then tap anywhere on the screen once you drop. It beeps at the start and when you pass your PB, and keeps the screen awake while it runs.
-- **PBs:** your records next to your buddy's. Max pull-ups comes from max sets you log as PB attempts, and those reps also count towards today's 50. Dead hang is simply your longest hang.
+- **PBs:** your records next to your buddy's. Max pull-ups and max chin-ups come from max sets you log as PB attempts, and those reps also count towards that day's 50. Dead hang is simply your longest hang.
 
 ## Try it now (demo mode)
 
@@ -84,9 +84,9 @@ To avoid treading on each other:
 
 - **A day runs midnight to midnight on your own phone.** Sets count towards the day you logged them.
 - **A streak stays alive until the day is over.** If you haven't finished today yet, it counts back from yesterday.
-- **The team streak** counts days when you both hit 50.
+- **The team streak** counts days when you both hit 50. Pull-ups and chin-ups each have their own.
 - **Free Supabase projects pause after a week with no use.** Daily logging keeps it awake. If it does pause, press Restore in the Supabase dashboard.
-- **The goal and the quick-add buttons** are set in [js/activities.js](js/activities.js).
+- **The daily goals and the quick-add buttons** are set in [js/activities.js](js/activities.js). To add another daily exercise with its own tab (dips, say), add it to `ACTIVITIES` and `DAILY` there, add an empty `<div id="view-dips" class="view" hidden></div>` and a tab link in `index.html`, then add a max-set record if you want one on the PBs tab.
 - **Hang times are as good as your tap.** The timer stops the moment your finger touches the screen, so keep the phone within reach of the bar.
 - **Sound:** on iPhone the beeps follow the silent switch, so flip it off if you want to hear them.
 
@@ -96,7 +96,7 @@ To avoid treading on each other:
 | --- | --- |
 | `index.html`, `app.css` | The page and its styles |
 | `js/app.js` | Starts the app: sign-in, loading, live updates, tabs, settings |
-| `js/views/today.js` | The Today tab: board, today's sets, calendar, totals |
+| `js/views/daily.js` | The Pull-ups and Chin-ups tabs: board, today's sets, calendar, totals |
 | `js/views/hang.js` | The Hang tab and the full-screen timer |
 | `js/views/pbs.js` | The PBs tab |
 | `js/views/amount-sheet.js` | The "how many?" pop-up used for odd sets and max sets |

@@ -1,8 +1,9 @@
 // Demo mode: no account, everything lives in this browser, and a made-up buddy
 // logs a set or a hang every so often so you can see live updates working.
+// Bump KEY whenever seed() changes, so existing demos pick up the new data.
 import { today, addDays } from '../dates.js';
 
-const KEY = 'accountabiliabuddy-demo-v2';
+const KEY = 'accountabiliabuddy-demo-v3';
 const ME = 'demo-me';
 const BUDDY = 'demo-buddy';
 const BUDDY_INTERVAL_MS = 40_000;
@@ -48,15 +49,18 @@ function seed() {
     });
   };
 
-  for (let back = 40; back >= 1; back--) {
-    const date = addDays(now, -back);
-    for (const [userId, missChance] of [[ME, 0.18], [BUDDY, 0.1]]) {
-      const missed = rand() < missChance;
-      const total = missed ? Math.floor(rand() * 35) : 50 + Math.floor(rand() * 3) * 5;
-      let hour = 7 + Math.floor(rand() * 4);
-      for (const amount of splitIntoSets(total, rand)) {
-        log(userId, date, 'pullups', amount, Math.min(hour, 22), Math.floor(rand() * 60));
-        hour += 1 + Math.floor(rand() * 3);
+  // Pull-ups for the last 40 days, chin-ups for the last 12 (newer habit).
+  for (const [type, days, startHour] of [['pullups', 40, 7], ['chinups', 12, 12]]) {
+    for (let back = days; back >= 1; back--) {
+      const date = addDays(now, -back);
+      for (const [userId, missChance] of [[ME, 0.18], [BUDDY, 0.1]]) {
+        const missed = rand() < missChance;
+        const total = missed ? Math.floor(rand() * 35) : 50 + Math.floor(rand() * 3) * 5;
+        let hour = startHour + Math.floor(rand() * 4);
+        for (const amount of splitIntoSets(total, rand)) {
+          log(userId, date, type, amount, Math.min(hour, 22), Math.floor(rand() * 60));
+          hour += 1 + Math.floor(rand() * 3);
+        }
       }
     }
   }
@@ -66,6 +70,10 @@ function seed() {
     [ME]: [[35, 14], [28, 15], [21, 15], [14, 17], [7, 16], [2, 18]],
     [BUDDY]: [[34, 16], [27, 17], [20, 19], [13, 19], [6, 21]],
   };
+  const maxChinSets = {
+    [ME]: [[10, 16], [3, 18]],
+    [BUDDY]: [[9, 15], [4, 17]],
+  };
   // Dead hangs: [days ago, seconds].
   const hangs = {
     [ME]: [[30, 41.5], [24, 47], [17, 45.2], [10, 55.8], [4, 62.3], [1, 58]],
@@ -73,12 +81,14 @@ function seed() {
   };
   for (const userId of [ME, BUDDY]) {
     for (const [back, reps] of maxSets[userId]) log(userId, addDays(now, -back), 'pullups', reps, 19, 5, true);
+    for (const [back, reps] of maxChinSets[userId]) log(userId, addDays(now, -back), 'chinups', reps, 19, 10, true);
     for (const [back, secs] of hangs[userId]) log(userId, addDays(now, -back), 'dead_hang', secs, 19, 20);
   }
 
   // Today: your buddy has made a start, you haven't.
   log(BUDDY, now, 'pullups', 10, 7, 12);
   log(BUDDY, now, 'pullups', 10, 7, 31);
+  log(BUDDY, now, 'chinups', 8, 7, 45);
 
   activities.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return {
@@ -117,18 +127,21 @@ export function createDemoStore() {
 
   const emit = (event) => listeners.forEach((fn) => fn(event));
 
+  // A hang one time in five, otherwise a set of pull-ups or chin-ups.
   function buddyDoesSomething() {
     if (document.hidden) return;
     const date = today();
+    const roll = Math.random();
+    const type = roll < 0.2 ? 'dead_hang' : roll < 0.55 ? 'chinups' : 'pullups';
+    const hang = type === 'dead_hang';
     const done = data.activities
-      .filter((a) => a.userId === BUDDY && a.localDate === date && a.type === 'pullups')
+      .filter((a) => a.userId === BUDDY && a.localDate === date && a.type === type)
       .reduce((sum, a) => sum + a.amount, 0);
-    const hang = Math.random() < 0.2;
     if (!hang && done >= 60) return;
     const row = {
       id: uid(),
       userId: BUDDY,
-      type: hang ? 'dead_hang' : 'pullups',
+      type,
       amount: hang ? Math.round((35 + Math.random() * 35) * 10) / 10 : [5, 8, 10][Math.floor(Math.random() * 3)],
       localDate: date,
       pbAttempt: false,

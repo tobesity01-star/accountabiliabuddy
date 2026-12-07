@@ -1,6 +1,6 @@
 // The PBs tab: a record board for each personal best, and how it got there.
 import { state, penOf, nameOf, lanes } from '../state.js';
-import { RECORDS } from '../activities.js';
+import { ACTIVITIES, RECORDS, maxRecordFor } from '../activities.js';
 import { $, h, toast, entryRow } from '../ui.js';
 import { formatShortDay } from '../dates.js';
 import { personalBest, attemptsWithRecords, setsNewRecord } from '../stats.js';
@@ -11,35 +11,44 @@ const SHOWN = 10;
 
 // Max sets list every attempt; hangs list only the ones that set a record,
 // because every timed hang counts and the full list lives on the Hang tab.
+const MAX_SETS = { onlyRecords: false, empty: 'No max sets yet. Log one after an all-out set.' };
 const HISTORY = {
-  max_pullups: { onlyRecords: false, empty: 'No max sets yet. Log one after an all-out set.' },
+  max_pullups: MAX_SETS,
+  max_chinups: MAX_SETS,
   dead_hang: { onlyRecords: true, empty: 'No hangs yet. Time one on the Hang tab.' },
 };
 
 const expanded = new Set();
 
 export function initPbs({ goToHang }) {
-  $('#log-max').addEventListener('click', () => {
-    const best = personalBest(state.activities, state.user.id, RECORDS.max_pullups.counts);
-    openAmountSheet({
-      title: 'How many in one set?',
-      note: best
-        ? `Your PB is ${best.amount}. This set counts towards today's 50 too.`
-        : "This set counts towards today's 50 too.",
-      start: best ? best.amount + 1 : 10,
-      pen: penOf(state.user.id),
-      onLog: logMaxSet,
+  // <button data-log-max="chinups"> logs a max set of chin-ups, and so on.
+  for (const button of document.querySelectorAll('[data-log-max]')) {
+    const type = button.dataset.logMax;
+    const { one, many, dailyGoal } = ACTIVITIES[type];
+    button.addEventListener('click', () => {
+      const best = personalBest(state.activities, state.user.id, maxRecordFor(type).counts);
+      const counts = `This set counts towards today's ${dailyGoal} ${many} too.`;
+      openAmountSheet({
+        title: `How many ${many} in one set?`,
+        noun: one,
+        note: best ? `Your PB is ${best.amount}. ${counts}` : counts,
+        start: best ? best.amount + 1 : 10,
+        pen: penOf(state.user.id),
+        onLog: (amount) => logMaxSet(type, amount),
+      });
     });
-  });
+  }
   $('#time-hang').addEventListener('click', goToHang);
 }
 
-async function logMaxSet(amount) {
-  const row = await addEntry({ type: 'pullups', amount, pbAttempt: true });
+async function logMaxSet(type, amount) {
+  const row = await addEntry({ type, amount, pbAttempt: true });
   if (!row) return;
-  const { isRecord, previous } = setsNewRecord(state.activities, row, RECORDS.max_pullups.counts);
+  const { isRecord, previous } = setsNewRecord(state.activities, row, maxRecordFor(type).counts);
   toast(
-    isRecord ? `New PB: ${amount} pull-ups` : `Logged a max set of ${amount}. Your PB is still ${previous.amount}.`,
+    isRecord
+      ? `New PB: ${amount} ${ACTIVITIES[type].many}`
+      : `Logged a max set of ${amount}. Your PB is still ${previous.amount}.`,
     { action: 'Undo', onAction: () => deleteEntry(row.id, { undoing: true }) },
   );
 }

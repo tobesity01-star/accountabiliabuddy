@@ -2,23 +2,30 @@
 // Each tab's screen lives in js/views/.
 import { createStore } from './store/index.js';
 import { state, onChange, changed, penOf, nameOf, me, dailyTotal } from './state.js';
-import { ACTIVITIES, DAILY, RECORDS } from './activities.js';
+import { ACTIVITIES, DAILY, RECORDS, maxRecordFor } from './activities.js';
 import { $, toast, errorText, buzz } from './ui.js';
-import { formatHang } from './format.js';
+import { formatHang, plural } from './format.js';
 import { today, formatLongDay } from './dates.js';
 import { setsNewRecord } from './stats.js';
 import { renderTally } from './tally.js';
-import { initToday, renderToday, resetToday } from './views/today.js';
+import { createDailyView } from './views/daily.js';
 import { initHang, renderHang } from './views/hang.js';
 import { initPbs, renderPbs } from './views/pbs.js';
 import { initAmountSheet, openAmountSheet } from './views/amount-sheet.js';
 import { logSet } from './actions.js';
 
+// One tab per daily activity (Pull-ups, Chin-ups), then Hang and PBs.
+// Their views are made in main(), once the page is ready.
+const dailyViews = {};
 const TABS = {
-  today: { title: () => formatLongDay(state.day), render: renderToday },
+  ...Object.fromEntries(
+    DAILY.map((type) => [type, { title: () => formatLongDay(state.day), render: () => dailyViews[type].render() }]),
+  ),
   hang: { title: () => 'Dead hang', render: renderHang },
   pbs: { title: () => 'Personal bests', render: renderPbs },
 };
+
+const isDaily = (tab) => DAILY.includes(tab);
 
 // ---------------------------------------------------------------------------
 // Screens and tabs
@@ -39,20 +46,31 @@ function renderCurrentTab() {
 
 function tabFromHash() {
   const name = location.hash.slice(1);
-  return name in TABS ? name : 'today';
+  if (name === 'today') return DAILY[0]; // the Pull-ups tab used to be called Today
+  return name in TABS ? name : DAILY[0];
 }
 
 function switchTab(name) {
   state.tab = name;
   document.body.dataset.tab = name;
   for (const key of Object.keys(TABS)) $(`#view-${key}`).hidden = key !== name;
-  for (const link of document.querySelectorAll('[data-tab]')) {
+  for (const link of document.querySelectorAll('.tabbar [data-tab]')) {
     if (link.dataset.tab === name) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  $('#logbar').hidden = name !== 'today';
+  $('#logbar').hidden = !isDaily(name);
+  if (isDaily(name)) labelLogbar(name);
   renderCurrentTab();
   window.scrollTo(0, 0);
+}
+
+// The +1/+5/+10 buttons log whatever the current tab is about.
+function labelLogbar(type) {
+  const { one, many } = ACTIVITIES[type];
+  $('#logbar').setAttribute('aria-label', `Log a set of ${many}`);
+  for (const button of document.querySelectorAll('[data-add]')) {
+    button.setAttribute('aria-label', `Log ${plural(Number(button.dataset.add), one)}`);
+  }
 }
 
 // The toast and page padding sit above the bottom dock, whatever its height.
@@ -97,19 +115,20 @@ function announce(row) {
       isRecord && previous
         ? `${name} set a new dead hang PB: ${formatHang(row.amount)}.`
         : `${name} hung for ${formatHang(row.amount)}.`;
-  } else if (row.type === 'pullups' && row.pbAttempt) {
-    const { isRecord, previous } = setsNewRecord(state.activities, row, RECORDS.max_pullups.counts);
+  } else if (row.pbAttempt && maxRecordFor(row.type)) {
+    const { many } = ACTIVITIES[row.type];
+    const { isRecord, previous } = setsNewRecord(state.activities, row, maxRecordFor(row.type).counts);
     message =
       isRecord && previous
-        ? `${name} set a new PB: ${row.amount} pull-ups in one set.`
-        : `${name} went for a max set: ${row.amount} pull-ups.`;
-  } else if (row.type === DAILY) {
-    const goal = ACTIVITIES[DAILY].dailyGoal;
-    const total = dailyTotal(row.userId, row.localDate);
+        ? `${name} set a new PB: ${row.amount} ${many} in one set.`
+        : `${name} went for a max set: ${row.amount} ${many}.`;
+  } else if (isDaily(row.type)) {
+    const { dailyGoal: goal, one, many } = ACTIVITIES[row.type];
+    const total = dailyTotal(row.type, row.userId, row.localDate);
     message =
       total >= goal && total - row.amount < goal
-        ? `${name} just hit ${goal}.`
-        : `${name} logged ${row.amount}. They're on ${total}.`;
+        ? `${name} just hit ${goal} ${many}.`
+        : `${name} logged ${plural(row.amount, one)}. They're on ${total}.`;
   } else {
     return;
   }
@@ -170,7 +189,7 @@ function stopBoard() {
   state.user = null;
   state.members = [];
   state.activities = [];
-  resetToday();
+  for (const view of Object.values(dailyViews)) view.reset();
 }
 
 // Phones freeze background apps and drop live connections, so catch up
@@ -267,18 +286,30 @@ function wireAuth() {
 }
 
 // ---------------------------------------------------------------------------
-// Settings and the odd-sized set button
+// Settings and the log buttons
 // ---------------------------------------------------------------------------
 
-function wireSettings() {
-  $('#open-custom').addEventListener('click', () =>
+function wireLogbar() {
+  for (const button of document.querySelectorAll('[data-add]')) {
+    button.addEventListener('click', () => {
+      if (isDaily(state.tab)) logSet(state.tab, Number(button.dataset.add));
+    });
+  }
+
+  $('#open-custom').addEventListener('click', () => {
+    const type = state.tab;
+    if (!isDaily(type)) return;
     openAmountSheet({
-      title: 'How many in that set?',
+      title: `How many ${ACTIVITIES[type].many} in that set?`,
+      noun: ACTIVITIES[type].one,
       start: 12,
       pen: penOf(state.user.id),
-      onLog: (n) => logSet(n),
-    }),
-  );
+      onLog: (n) => logSet(type, n),
+    });
+  });
+}
+
+function wireSettings() {
 
   const settings = $('#settings-dialog');
   const openSettings = ({ install = false } = {}) => {
@@ -325,9 +356,10 @@ function wireSettings() {
 
 async function main() {
   wireAuth();
+  wireLogbar();
   wireSettings();
   initAmountSheet();
-  initToday();
+  for (const type of DAILY) dailyViews[type] = createDailyView(type);
   initHang();
   initPbs({ goToHang: () => (location.hash = '#hang') });
   watchForChanges();

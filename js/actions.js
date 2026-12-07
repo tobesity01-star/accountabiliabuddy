@@ -1,6 +1,7 @@
 // Logging and deleting entries, shared by every screen. Changes show on screen
 // straight away and are rolled back if saving fails.
 import { state, changed } from './state.js';
+import { ACTIVITIES } from './activities.js';
 import { toast, errorText, buzz } from './ui.js';
 import { formatHang, plural } from './format.js';
 
@@ -8,8 +9,8 @@ let pendingId = 0;
 
 export function describe(row) {
   if (row.type === 'dead_hang') return `hang of ${formatHang(row.amount)}`;
-  if (row.pbAttempt) return `max set of ${row.amount}`;
-  return `set of ${row.amount}`;
+  const reps = ACTIVITIES[row.type]?.one ? plural(row.amount, ACTIVITIES[row.type].one) : String(row.amount);
+  return row.pbAttempt ? `max set of ${reps}` : `set of ${reps}`;
 }
 
 // Saves an entry and returns the saved row, or null if it failed.
@@ -44,13 +45,13 @@ export async function addEntry({ type, amount, pbAttempt = false, localDate = st
   }
 }
 
-// A plain pull-up set from the Today screen.
-export async function logSet(amount, localDate = state.day) {
+// A plain set of pull-ups, chin-ups etc. from the buttons at the bottom.
+export async function logSet(type, amount, localDate = state.day) {
   amount = Math.round(Number(amount));
   if (!Number.isFinite(amount) || amount < 1) return;
-  const row = await addEntry({ type: 'pullups', amount, localDate });
+  const row = await addEntry({ type, amount, localDate });
   if (row) {
-    toast(`Logged ${plural(amount, 'pull-up')}`, {
+    toast(`Logged ${plural(amount, ACTIVITIES[type].one)}`, {
       action: 'Undo',
       onAction: () => deleteEntry(row.id, { undoing: true }),
     });

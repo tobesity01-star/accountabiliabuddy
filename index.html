@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="app.css">
   <script type="module" src="js/app.js"></script>
 </head>
-<body data-tab="today">
+<body data-tab="pullups">
   <section id="screen-loading" class="loading">
     <p id="loading-message">Loading…</p>
     <button id="loading-retry" class="btn btn-quiet" type="button" hidden>Try again</button>
@@ -66,31 +66,9 @@
     </header>
     <p id="demo-note" class="demo-note" hidden>Demo mode: everything stays on this device and Sam isn't real. Follow README.md to connect with your buddy.</p>
 
-    <!-- Today -->
-    <div id="view-today" class="view">
-      <section id="board" class="board" aria-label="Today's pull-ups"></section>
-      <p id="board-note" class="board-note"></p>
-
-      <section class="section" aria-labelledby="feed-heading">
-        <h2 id="feed-heading">Today's sets</h2>
-        <ol id="feed-list" class="feed-list"></ol>
-        <p id="feed-empty" class="empty" hidden>Nothing logged yet today. Tap a number below after each set.</p>
-      </section>
-
-      <section class="section" aria-labelledby="history-heading">
-        <h2 id="history-heading">History</h2>
-        <div class="cal-head" aria-hidden="true">
-          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
-        </div>
-        <div id="calendar"></div>
-        <button type="button" id="show-earlier" class="btn btn-quiet">Show earlier weeks</button>
-      </section>
-
-      <section class="section" aria-labelledby="stats-heading">
-        <h2 id="stats-heading">Numbers</h2>
-        <table id="stats" class="stats"></table>
-      </section>
-    </div>
+    <!-- Pull-ups and Chin-ups: js/views/daily.js draws each of these -->
+    <div id="view-pullups" class="view"></div>
+    <div id="view-chinups" class="view" hidden></div>
 
     <!-- Hang -->
     <div id="view-hang" class="view" hidden>
@@ -133,11 +111,23 @@
         <p class="pb-blurb">Most pull-ups in one unbroken set. Max sets count towards your daily 50 too.</p>
         <div id="pb-board-max_pullups" class="board record-board"></div>
         <p id="pb-note-max_pullups" class="board-note"></p>
-        <button type="button" id="log-max" class="btn btn-pen pb-action">Log a max set</button>
+        <button type="button" data-log-max="pullups" class="btn btn-pen pb-action">Log a max set</button>
         <h3 class="pb-subhead">Attempts</h3>
         <ol id="pb-list-max_pullups" class="feed-list"></ol>
         <p id="pb-empty-max_pullups" class="empty" hidden></p>
         <button type="button" id="pb-more-max_pullups" class="btn btn-quiet pb-more" hidden></button>
+      </section>
+
+      <section class="pb-block" aria-labelledby="pb-heading-max_chinups">
+        <h2 id="pb-heading-max_chinups">Max chin-ups</h2>
+        <p class="pb-blurb">Most chin-ups in one unbroken set. Max sets count towards your daily 50 too.</p>
+        <div id="pb-board-max_chinups" class="board record-board"></div>
+        <p id="pb-note-max_chinups" class="board-note"></p>
+        <button type="button" data-log-max="chinups" class="btn btn-pen pb-action">Log a max set</button>
+        <h3 class="pb-subhead">Attempts</h3>
+        <ol id="pb-list-max_chinups" class="feed-list"></ol>
+        <p id="pb-empty-max_chinups" class="empty" hidden></p>
+        <button type="button" id="pb-more-max_chinups" class="btn btn-quiet pb-more" hidden></button>
       </section>
 
       <section class="pb-block" aria-labelledby="pb-heading-dead_hang">
@@ -162,7 +152,8 @@
       <button type="button" class="add add-other" id="open-custom">Other</button>
     </div>
     <nav class="tabbar" aria-label="Sections">
-      <a href="#today" data-tab="today">Today</a>
+      <a href="#pullups" data-tab="pullups">Pull-ups</a>
+      <a href="#chinups" data-tab="chinups">Chin-ups</a>
       <a href="#hang" data-tab="hang">Hang</a>
       <a href="#pbs" data-tab="pbs">PBs</a>
     </nav>

@@ -9,9 +9,9 @@ export const state = {
   user: null,
   members: [],
   activities: [],
-  totals: new Map(), // daily pull-up totals, see stats.buildTotals
+  totals: new Map(), // type -> daily totals for each DAILY activity, see stats.buildTotals
   day: today(),
-  tab: 'today',
+  tab: DAILY[0],
 };
 
 const listeners = new Set();
@@ -21,7 +21,7 @@ export function onChange(fn) {
 }
 
 export function changed() {
-  state.totals = buildTotals(state.activities, DAILY);
+  state.totals = new Map(DAILY.map((type) => [type, buildTotals(state.activities, type)]));
   for (const fn of listeners) fn();
 }
 
@@ -44,6 +44,7 @@ export function lanes() {
   return [...state.members].sort((a, b) => (a.id === state.user.id ? -1 : b.id === state.user.id ? 1 : 0));
 }
 
-export function dailyTotal(userId, day = state.day) {
-  return totalFor(state.totals, userId, day);
+// How many of `type` (e.g. 'chinups') someone has logged on a day.
+export function dailyTotal(type, userId, day = state.day) {
+  return totalFor(state.totals.get(type), userId, day);
 }

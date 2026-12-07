@@ -1,7 +1,7 @@
 // Keeps the app opening when the signal is bad. Pages and code are fetched
 // fresh when online (so updates land straight away) and served from the cache
 // when not. Supabase traffic is never cached.
-const CACHE = 'accountabiliabuddy-v2';
+const CACHE = 'accountabiliabuddy-v3';
 
 const SHELL = [
   './',
@@ -19,9 +19,9 @@ const SHELL = [
   'js/tally.js',
   'js/ui.js',
   'js/views/amount-sheet.js',
+  'js/views/daily.js',
   'js/views/hang.js',
   'js/views/pbs.js',
-  'js/views/today.js',
   'js/store/index.js',
   'js/store/demo.js',
   'js/store/supabase.js',
